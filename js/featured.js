@@ -154,16 +154,68 @@ fetch("sections/featured.html?v=20261106")
                 normalize(product.category || "marble").replace(/\s+/g, "-") +
                 "-image";
 
-            if (product.image) {
+            const images = Array.isArray(product.images)
+                ? product.images.filter(Boolean)
+                : [];
+
+            if (!images.length && product.image) {
+                images.push(product.image);
+            }
+
+            function setMainImage(url) {
+                if (!url) return;
+
                 image.style.backgroundImage =
                     'url("' +
-                    cloudinaryImageUrl(product.image, 900).replace(/"/g, "%22") +
+                    cloudinaryImageUrl(url, 900).replace(/"/g, "%22") +
                     '")';
             }
+
+            setMainImage(images[0]);
 
             const category = document.createElement("span");
             category.textContent = product.category || "";
             image.appendChild(category);
+
+            if (images.length > 1) {
+                const counter = document.createElement("span");
+                counter.className = "product-image-count";
+                counter.textContent = "1 / " + images.length;
+                image.appendChild(counter);
+
+                const dots = document.createElement("div");
+                dots.className = "product-image-dots";
+
+                images.forEach(function (url, index) {
+                    const dot = document.createElement("button");
+                    dot.type = "button";
+                    dot.className =
+                        "product-image-dot" +
+                        (index === 0 ? " is-active" : "");
+                    dot.setAttribute(
+                        "aria-label",
+                        "Show image " + (index + 1) + " of " + images.length
+                    );
+
+                    dot.addEventListener("click", function (event) {
+                        event.stopPropagation();
+
+                        setMainImage(url);
+                        counter.textContent =
+                            (index + 1) + " / " + images.length;
+
+                        dots.querySelectorAll(".product-image-dot").forEach(
+                            function (item) {
+                                item.classList.toggle("is-active", item === dot);
+                            }
+                        );
+                    });
+
+                    dots.appendChild(dot);
+                });
+
+                image.appendChild(dots);
+            }
 
             const content = document.createElement("div");
             content.className = "product-content";
